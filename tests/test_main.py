@@ -1,6 +1,6 @@
 import json
 
-from api_collector.main import process_posts, save_posts
+from api_collector.services import process_posts, save_posts
 
 
 SAMPLE_POSTS = [
