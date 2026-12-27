@@ -1,9 +1,17 @@
-import { useEffect, useState } from 'react'
-import {  createPost,  getPosts, deletePost, updatePost,  type Post, } from './services/postService'
-import './App.css'
+import { useEffect, useState, type FormEvent } from 'react'
+
 import PostCard from './components/PostCard'
-import PostForm from './components/PostForm'
 import PostEditForm from './components/PostEditForm'
+import PostForm from './components/PostForm'
+import {
+  createPost,
+  deletePost,
+  getPosts,
+  updatePost,
+  type Post,
+} from './services/postService'
+
+import './App.css'
 
 function App() {
   const [posts, setPosts] = useState<Post[]>([])
@@ -33,7 +41,7 @@ function App() {
     loadPosts()
   }, [])
 
-  async function handleCreatePost(event: React.FormEvent<HTMLFormElement>) {
+  async function handleCreatePost(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
     if (!title.trim() || !body.trim()) return
@@ -82,7 +90,7 @@ function App() {
     setEditBody(post.body)
   }
 
-  async function handleUpdatePost(event: React.FormEvent<HTMLFormElement>) {
+  async function handleUpdatePost(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
     if (editingPostId === null) return
@@ -137,7 +145,7 @@ function App() {
 
       <section className="posts">
         {posts.map((post) => (
-          <article className="post" key={post.id}>
+          <div key={post.id}>
             {editingPostId === post.id ? (
               <PostEditForm
                 title={editTitle}
@@ -155,7 +163,7 @@ function App() {
                 onDelete={handleDeletePost}
               />
             )}
-          </article>
+          </div>
         ))}
 
         {posts.length === 0 && (
