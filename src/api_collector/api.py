@@ -45,7 +45,12 @@ class PostResponse(BaseModel):
 class PostCreate(BaseModel):
     user_id: int
     title: str
-    body: str   
+    body: str
+
+
+class PostUpdate(BaseModel):
+    title: str | None = None
+    body: str | None = None
 
 def get_db():
     db = SessionLocal()
@@ -167,3 +172,33 @@ def delete_post(post_id: int, db: Session = Depends(get_db),):
         db.rollback()
         logger.exception("Post deletion failed.")
         raise HTTPException(status_code=500, detail="Unable to delete post.")
+
+
+@app.patch("/posts/{post_id}", response_model=PostResponse)
+def update_post(post_id: int, post_data: PostUpdate, db: Session = Depends(get_db)):
+    post = db.get(Post, post_id)
+
+    if post is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Post not found.",
+        )
+
+    try:
+        updates = post_data.model_dump(
+            exclude_unset=True,
+            exclude_none=True,
+        )
+
+        for field, value in updates.items():
+            setattr(post, field, value)
+
+        db.commit()
+        db.refresh(post)
+
+        return post
+
+    except SQLAlchemyError:
+        db.rollback()
+        logger.exception("Post update failed.")
+        raise HTTPException(status_code=500, detail="Unable to update post.",)

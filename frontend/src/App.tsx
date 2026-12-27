@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import {  createPost,  getPosts, deletePost,  type Post, } from './services/postService'
+import {  createPost,  getPosts, deletePost, updatePost,  type Post, } from './services/postService'
 import './App.css'
 
 function App() {
@@ -9,6 +9,10 @@ function App() {
   const [loading, setLoading] = useState(true)
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState('')
+  const [editingPostId, setEditingPostId] = useState<number | null>(null)
+  const [editTitle, setEditTitle] = useState('')
+  const [editBody, setEditBody] = useState('')
+  const [updating, setUpdating] = useState(false)
 
   useEffect(() => {
     async function loadPosts() {
@@ -68,6 +72,44 @@ function App() {
     }
   }
 
+
+  function startEditing(post: Post) {
+    setEditingPostId(post.id)
+    setEditTitle(post.title)
+    setEditBody(post.body)
+  }
+
+  async function handleUpdatePost(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    if (editingPostId === null) return
+    if (!editTitle.trim() || !editBody.trim()) return
+
+    setUpdating(true)
+    setError('')
+
+    try {
+      const updatedPost = await updatePost(editingPostId, {
+        title: editTitle.trim(),
+        body: editBody.trim(),
+      })
+
+      setPosts((currentPosts) =>
+        currentPosts.map((post) =>
+          post.id === updatedPost.id ? updatedPost : post
+        )
+      )
+
+      setEditingPostId(null)
+    } catch (err) {
+      console.error(err)
+      setError('Could not update post.')
+    } finally {
+      setUpdating(false)
+    }
+  }
+
+
   if (loading) {
     return <main className="app"><h1>Loading posts...</h1></main>
   }
@@ -105,18 +147,52 @@ function App() {
       <section className="posts">
         {posts.map((post) => (
           <article className="post" key={post.id}>
-            <h3>{post.title}</h3>
-            <p>{post.body}</p>
-            <small>User ID: {post.user_id}</small>
-            <button
-              className="delete-button"
-              onClick={() => handleDeletePost(post.id)}
-            >
-              Delete
-            </button>
-          </article>
+            {editingPostId === post.id ? (
+              <form onSubmit={handleUpdatePost}>
+                <input
+                  value={editTitle}
+                  onChange={(event) => setEditTitle(event.target.value)}
+                  required
+                />
 
-          
+                <textarea
+                  value={editBody}
+                  onChange={(event) => setEditBody(event.target.value)}
+                  required
+                />
+
+                <button type="submit" disabled={updating}>
+                  {updating ? 'Saving...' : 'Save'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setEditingPostId(null)}
+                >
+                  Cancel
+                </button>
+              </form>
+            ) : (
+              <div>
+                <h3>{post.title}</h3>
+                <p>{post.body}</p>
+                <small>User ID: {post.user_id}</small>
+
+                <div>
+                  <button onClick={() => startEditing(post)}>
+                    Edit
+                  </button>
+
+                  <button
+                    className="delete-button"
+                    onClick={() => handleDeletePost(post.id)}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            )}
+          </article>
         ))}
 
         {posts.length === 0 && (

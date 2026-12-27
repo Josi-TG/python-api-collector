@@ -11,6 +11,11 @@ export type PostCreate = {
     body: string
 }
 
+export type PostUpdate = {
+    title?: string
+    body?: string
+}
+
 const API_URL = 'http://127.0.0.1:8000'
 
 export async function getPosts(): Promise<Post[]> {
@@ -47,4 +52,20 @@ export async function deletePost(id: number): Promise<void> {
     if (!response.ok) {
         throw new Error(`Failed to delete post: ${response.status}`)
     }
+}
+
+export async function updatePost(id: number, updates: PostUpdate): Promise<Post> {
+    const response = await fetch(`${API_URL}/posts/${id}`, {
+        method: 'PATCH',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(updates),
+    })
+
+    if (!response.ok) {
+        throw new Error(`Failed to update post: ${response.status}`)
+    }
+
+    return response.json()
 }
