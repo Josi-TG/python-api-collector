@@ -151,3 +151,19 @@ def create_post(
             status_code=500,
             detail="Unable to create post.",
         )
+
+@app.delete("/posts/{post_id}", status_code=204)
+def delete_post(post_id: int, db: Session = Depends(get_db),):
+    post = db.get(Post, post_id)
+
+    if post is None:
+        raise HTTPException(status_code=404, detail="Post not found.")
+
+    try:
+        db.delete(post)
+        db.commit()
+
+    except SQLAlchemyError:
+        db.rollback()
+        logger.exception("Post deletion failed.")
+        raise HTTPException(status_code=500, detail="Unable to delete post.")

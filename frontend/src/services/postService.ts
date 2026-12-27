@@ -38,3 +38,13 @@ export async function createPost(post: PostCreate): Promise<Post> {
 
     return response.json()
 }
+
+export async function deletePost(id: number): Promise<void> {
+    const response = await fetch(`${API_URL}/posts/${id}`, {
+        method: 'DELETE',
+    })
+
+    if (!response.ok) {
+        throw new Error(`Failed to delete post: ${response.status}`)
+    }
+}

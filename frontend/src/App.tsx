@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import {  createPost,  getPosts,  type Post, } from './services/postService'
+import {  createPost,  getPosts, deletePost,  type Post, } from './services/postService'
 import './App.css'
 
 function App() {
@@ -53,6 +53,21 @@ function App() {
     }
   }
 
+  async function handleDeletePost(id:number) {
+    setError('')
+
+    try {
+      await deletePost(id)
+
+      setPosts((currentPosts) => 
+        currentPosts.filter((post) => post.id !== id)
+      )
+    } catch(err) {
+      console.error(err)
+      setError('Could not delete post.')
+    }
+  }
+
   if (loading) {
     return <main className="app"><h1>Loading posts...</h1></main>
   }
@@ -93,7 +108,15 @@ function App() {
             <h3>{post.title}</h3>
             <p>{post.body}</p>
             <small>User ID: {post.user_id}</small>
+            <button
+              className="delete-button"
+              onClick={() => handleDeletePost(post.id)}
+            >
+              Delete
+            </button>
           </article>
+
+          
         ))}
 
         {posts.length === 0 && (
