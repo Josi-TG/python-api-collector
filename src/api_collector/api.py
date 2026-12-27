@@ -4,13 +4,15 @@ import logging
 import requests
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from api_collector.database import Base, SessionLocal, engine
 from api_collector.models import Post
 from api_collector.services import fetch_posts
+
+from fastapi.middleware.cors import CORSMiddleware
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -23,6 +25,14 @@ app = FastAPI(
     version="1.0.0",
 )
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 
 class PostResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -32,6 +42,10 @@ class PostResponse(BaseModel):
     title: str
     body: str
 
+class PostCreate(BaseModel):
+    user_id: int
+    title: str
+    body: str   
 
 def get_db():
     db = SessionLocal()
@@ -102,3 +116,38 @@ def get_posts(
         statement = statement.where(Post.user_id == user_id)
 
     return db.scalars(statement).all()
+
+@app.post("/posts", response_model=PostResponse, status_code=201)
+def create_post(
+    post_data: PostCreate,
+    db: Session = Depends(get_db),
+):
+    try:
+        db.execute(
+            text(
+                "SELECT setval("
+                "pg_get_serial_sequence('posts', 'id'), "
+                "(SELECT MAX(id) FROM posts)"
+                ")"
+            )
+        )
+
+        new_post = Post(
+            user_id=post_data.user_id,
+            title=post_data.title,
+            body=post_data.body,
+        )
+
+        db.add(new_post)
+        db.commit()
+        db.refresh(new_post)
+
+        return new_post
+
+    except SQLAlchemyError:
+        db.rollback()
+        logger.exception("Post creation failed.")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to create post.",
+        )

@@ -1,0 +1,107 @@
+import { useEffect, useState } from 'react'
+import {  createPost,  getPosts,  type Post, } from './services/postService'
+import './App.css'
+
+function App() {
+  const [posts, setPosts] = useState<Post[]>([])
+  const [title, setTitle] = useState('')
+  const [body, setBody] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [creating, setCreating] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    async function loadPosts() {
+      try {
+        const data = await getPosts()
+        setPosts(data)
+      } catch (err) {
+        console.error(err)
+        setError('Could not load posts.')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadPosts()
+  }, [])
+
+  async function handleCreatePost(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    if (!title.trim() || !body.trim()) return
+
+    setCreating(true)
+    setError('')
+
+    try {
+      const newPost = await createPost({
+        user_id: 1,
+        title: title.trim(),
+        body: body.trim(),
+      })
+
+      setPosts((currentPosts) => [newPost, ...currentPosts])
+
+      setTitle('')
+      setBody('')
+    } catch (err) {
+      console.error(err)
+      setError('Could not create post.')
+    } finally {
+      setCreating(false)
+    }
+  }
+
+  if (loading) {
+    return <main className="app"><h1>Loading posts...</h1></main>
+  }
+
+  return (
+    <main className="app">
+      <h1>Post Manager</h1>
+      <p className="subtitle">Manage your collected posts</p>
+
+      <form className="post-form" onSubmit={handleCreatePost}>
+        <input
+          type="text"
+          placeholder="Post title..."
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
+          required
+        />
+
+        <textarea
+          placeholder="Write your post..."
+          value={body}
+          onChange={(event) => setBody(event.target.value)}
+          required
+        />
+
+        <button type="submit" disabled={creating}>
+          {creating ? 'Creating...' : 'Create Post'}
+        </button>
+      </form>
+
+      {error && <p className="error-message">{error}</p>}
+
+      <p className="post-count">{posts.length} posts</p>
+
+      <section className="posts">
+        {posts.map((post) => (
+          <article className="post" key={post.id}>
+            <h3>{post.title}</h3>
+            <p>{post.body}</p>
+            <small>User ID: {post.user_id}</small>
+          </article>
+        ))}
+
+        {posts.length === 0 && (
+          <p className="empty-message">No posts found.</p>
+        )}
+      </section>
+    </main>
+  )
+}
+
+export default App

@@ -1,0 +1,40 @@
+export type Post = {
+    id: number
+    user_id: number
+    title: string
+    body: string
+}
+
+export type PostCreate = {
+    user_id: number
+    title: string
+    body: string
+}
+
+const API_URL = 'http://127.0.0.1:8000'
+
+export async function getPosts(): Promise<Post[]> {
+    const response = await fetch(`${API_URL}/posts`)
+
+    if (!response.ok) {
+        throw new Error(`Failed to fetch posts: ${response.status}`)
+    }
+
+    return response.json()
+}
+
+export async function createPost(post: PostCreate): Promise<Post> {
+    const response = await fetch(`${API_URL}/posts`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(post),
+    })
+
+    if(!response.ok) {
+        throw new Error(`Failed to create post: ${response.status}`)
+    }
+
+    return response.json()
+}
