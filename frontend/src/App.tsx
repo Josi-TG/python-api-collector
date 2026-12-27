@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import {  createPost,  getPosts, deletePost, updatePost,  type Post, } from './services/postService'
 import './App.css'
+import PostCard from './components/PostCard'
+import PostForm from './components/PostForm'
+import PostEditForm from './components/PostEditForm'
 
 function App() {
   const [posts, setPosts] = useState<Post[]>([])
@@ -119,26 +122,14 @@ function App() {
       <h1>Post Manager</h1>
       <p className="subtitle">Manage your collected posts</p>
 
-      <form className="post-form" onSubmit={handleCreatePost}>
-        <input
-          type="text"
-          placeholder="Post title..."
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          required
-        />
-
-        <textarea
-          placeholder="Write your post..."
-          value={body}
-          onChange={(event) => setBody(event.target.value)}
-          required
-        />
-
-        <button type="submit" disabled={creating}>
-          {creating ? 'Creating...' : 'Create Post'}
-        </button>
-      </form>
+      <PostForm
+        title={title}
+        body={body}
+        creating={creating}
+        onTitleChange={setTitle}
+        onBodyChange={setBody}
+        onSubmit={handleCreatePost}
+      />
 
       {error && <p className="error-message">{error}</p>}
 
@@ -148,49 +139,21 @@ function App() {
         {posts.map((post) => (
           <article className="post" key={post.id}>
             {editingPostId === post.id ? (
-              <form onSubmit={handleUpdatePost}>
-                <input
-                  value={editTitle}
-                  onChange={(event) => setEditTitle(event.target.value)}
-                  required
-                />
-
-                <textarea
-                  value={editBody}
-                  onChange={(event) => setEditBody(event.target.value)}
-                  required
-                />
-
-                <button type="submit" disabled={updating}>
-                  {updating ? 'Saving...' : 'Save'}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setEditingPostId(null)}
-                >
-                  Cancel
-                </button>
-              </form>
+              <PostEditForm
+                title={editTitle}
+                body={editBody}
+                updating={updating}
+                onTitleChange={setEditTitle}
+                onBodyChange={setEditBody}
+                onSubmit={handleUpdatePost}
+                onCancel={() => setEditingPostId(null)}
+              />
             ) : (
-              <div>
-                <h3>{post.title}</h3>
-                <p>{post.body}</p>
-                <small>User ID: {post.user_id}</small>
-
-                <div>
-                  <button onClick={() => startEditing(post)}>
-                    Edit
-                  </button>
-
-                  <button
-                    className="delete-button"
-                    onClick={() => handleDeletePost(post.id)}
-                  >
-                    Delete
-                  </button>
-                </div>
-              </div>
+              <PostCard
+                post={post}
+                onEdit={startEditing}
+                onDelete={handleDeletePost}
+              />
             )}
           </article>
         ))}
